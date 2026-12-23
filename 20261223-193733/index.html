@@ -144,13 +144,15 @@ const rank = p => JA[p] ? 300 + "ESWNPFC".indexOf(p) : "mps".indexOf(p[1]) * 100
 /* 同じ相手はどの対局でも同じ色にする。同じ名前が 2 人いるときは、空いている色を使う */
 function colors(seats) {
   const own = {"ありす": 0, "ウラニア": 1, "みゅーずちゃん": 3, "Duet": 4}, bot = {A: 1, B: 2, C: 3};
-  const want = s => own[s.name] ?? (s.name.startsWith("Mikiri ") ? bot[s.name[7]] : 0);
+  const want = s => own[s.name] ?? (s.name.startsWith("Miai ") ? bot[s.name[5]] : 0);
   const out = [], free = new Set([0, 1, 2, 3, 4]);
   const take = known => seats.forEach((s, k) => { if (s.name in own === known && free.delete(want(s))) out[k] = want(s); });
   take(true); take(false);
   seats.forEach((s, k) => { if (out[k] == null) { out[k] = [...free][0]; free.delete(out[k]); } });
   return out;
 }
+/* 前の対局の記録では、席の名前が「Mikiri B（…）」になっている */
+const miai = s => ({...s, name: s.name.replace(/^Mikiri /, "Miai ")});
 const color = k => "c" + colors(g.seats)[k];
 const who = k => el("span", "who " + color(k), g.seats[k].name);
 const sign = n => (n > 0 ? "+" : "") + n;
@@ -262,7 +264,7 @@ function roundSheet(e, i) {
 function finalSheet() {
   const box = el("div", "sheet");
   box.append(el("h2", "", g.status === "終了" ? "終局" : g.status));
-  if (g.result) box.append(table(["", "点", "Mikiriと同じ手"], g.result.map((r, k) => ({...r, k})).sort((a, b) => (a.rank || 9) - (b.rank || 9)).map(r => [named(`${r.rank ?? "-"}位 `, r.k), (r.score ?? 0).toLocaleString(), r.match_rate == null ? "-" : Math.round(r.match_rate * 100) + "%"])));
+  if (g.result) box.append(table(["", "点", "Miaiと同じ手"], g.result.map((r, k) => ({...r, k})).sort((a, b) => (a.rank || 9) - (b.rank || 9)).map(r => [named(`${r.rank ?? "-"}位 `, r.k), (r.score ?? 0).toLocaleString(), r.match_rate == null ? "-" : Math.round(r.match_rate * 100) + "%"])));
   g.comments.forEach(c => box.append(el("blockquote", "", `${c.name}「${c.text}」`)));
   return box;
 }
@@ -271,9 +273,9 @@ function drawNow() {
   const box = $("now"); box.replaceChildren();
   const guests = g && g.seats.some(s => s.kind === "remote");  // 招いた人がいる対局では、Mikiri の番に欄を取られないようにする
   const d = g && g.decisions.filter(d => d.at < at && !(guests && d.source === "mikiri")).at(-1);
-  if (!d) { box.append(el("h2", "", "この一手"), el("p", "", "判断があると、選んだ手とMikiriの読みがここに出ます。")); return; }
+  if (!d) { box.append(el("h2", "", "この一手"), el("p", "", "判断があると、選んだ手とMiaiの読みがここに出ます。")); return; }
   const h = el("h2"); h.append(who(d.seat), "　" + d.label); box.append(h);
-  box.append(el("p", "", d.source === "timeout" ? "時間切れ" : d.source === "mikiri" ? "Mikiriが比べた手" : d.match == null ? "この手はMikiriの読みがありません" : d.match ? "Mikiriも同じ手を選びます" : "Mikiriなら別の手です"));
+  box.append(el("p", "", d.source === "timeout" ? "時間切れ" : d.source === "mikiri" ? "Miaiが比べた手" : d.match == null ? "この手はMiaiの読みがありません" : d.match ? "Miaiも同じ手を選びます" : "Miaiなら別の手です"));
   d.top.forEach(c => { const r = el("div", "cand"), bar = el("i"); bar.style.setProperty("--p", c.prob); r.append(el("span", "", c.label), el("span", "", (c.prob * 100).toFixed(c.prob < .1 ? 1 : 0) + "%"), bar); box.append(r); });
 }
 
@@ -286,7 +288,7 @@ function drawScript() {
   const say = d => {
     const li = line(d.seat, d.label, d.match === false ? "split" : "");
     if (d.reason) li.append(el("p", "", d.reason));
-    li.append(el("small", "", d.source === "timeout" ? "時間切れ" : d.match == null ? "Mikiriの読みなし" : d.match ? "Mikiriと同じ手" : `Mikiriの推し: ${d.top[0]?.label ?? "-"}`));
+    li.append(el("small", "", d.source === "timeout" ? "時間切れ" : d.match == null ? "Miaiの読みなし" : d.match ? "Miaiと同じ手" : `Miaiの推し: ${d.top[0]?.label ?? "-"}`));
     add(li);
   };
   for (let i = 0; i < at; i++) {
@@ -337,7 +339,7 @@ async function pull() {
   if (!r.ok || now !== g) return;
   const d = await r.json(), changed = d.status !== g.status || d.comments.length !== g.comments.length;
   g.events.push(...d.events); g.decisions.push(...d.decisions);
-  Object.assign(g, {seats: d.seats, wins: d.wins, status: d.status, result: d.result, comments: d.comments});
+  Object.assign(g, {seats: d.seats.map(miai), wins: d.wins, status: d.status, result: d.result, comments: d.comments});
   $("seek").max = g.events.length;
   // リーチ・和了の演出の間は描き直さない（終局や感想が届くたびに、演出が最初に戻るため）。次の手へ進むときに反映される
   if (changed && !["reach", "hora"].includes(g.events[at - 1]?.type)) draw();
@@ -345,7 +347,7 @@ async function pull() {
 async function refresh() {
   try {
     const d = await (await fetch("/api/games")).json(), box = $("games");
-    const label = x => `${x.id.slice(4, 6)}/${x.id.slice(6, 8)} ${x.id.slice(9, 11)}:${x.id.slice(11, 13)} ${x.names.filter(n => !n.startsWith("Mikiri")).join("・") || "Mikiri同士"}（${x.status}）`;
+    const label = x => `${x.id.slice(4, 6)}/${x.id.slice(6, 8)} ${x.id.slice(9, 11)}:${x.id.slice(11, 13)} ${x.names.filter(n => !/^(Mikiri|Miai) /.test(n)).join("・") || "Miai同士"}（${x.status}）`;
     const sig = JSON.stringify(d.games);
     if (box.dataset.sig !== sig) { box.replaceChildren(...d.games.map(x => new Option(label(x), x.id))); box.dataset.sig = sig; }
     if (d.live && d.live !== liveId) { liveId = d.live; await open(d.live); }
