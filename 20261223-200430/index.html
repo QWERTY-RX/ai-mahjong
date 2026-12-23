@@ -69,7 +69,8 @@ button:hover { border-color: var(--ink); }
 .sheet table { width: 100%; border-collapse: collapse; margin-top: .6em; }
 .sheet td, .sheet th { padding: .25em .4em; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; font-weight: 400; }
 .sheet td:first-child, .sheet th:first-child { text-align: left; }
-.sheet blockquote { margin-top: .8em; font-family: var(--mincho); white-space: pre-wrap; }
+.sheet .word { margin-top: 1.6em; }
+.sheet .word p { margin-top: .4em; font-family: var(--mincho); white-space: pre-wrap; }
 
 /* リーチと和了の演出 */
 .shout { position: absolute; z-index: 5; inset: 40cqi 0; display: grid; place-content: center; grid-auto-flow: column; align-items: center; gap: 2.5cqi; background: var(--c); color: var(--on); pointer-events: none; animation: shout calc(1.3s / var(--fast, 1)) both; }
@@ -282,8 +283,12 @@ function roundSheet(e, i) {
 function finalSheet() {
   const box = el("div", "sheet");
   box.append(el("h2", "", g.status === "終了" ? "終局" : g.status));
-  if (g.result) box.append(table(["", "点", "Miaiと同じ手"], g.result.map((r, k) => ({...r, k})).sort((a, b) => (a.rank || 9) - (b.rank || 9)).map(r => [named(`${r.rank ?? "-"}位 `, r.k), (r.score ?? 0).toLocaleString(), r.match_rate == null ? "-" : Math.round(r.match_rate * 100) + "%"])));
-  g.comments.forEach(c => box.append(el("blockquote", "", `${c.name}「${c.text}」`)));
+  const order = (g.result || g.seats).map((r, k) => ({...r, k})).sort((a, b) => (a.rank || 9) - (b.rank || 9));
+  if (g.result) box.append(table(["", "点", "Miaiと同じ手"], order.map(r => [named(`${r.rank ?? "-"}位 `, r.k), (r.score ?? 0).toLocaleString(), r.match_rate == null ? "-" : Math.round(r.match_rate * 100) + "%"])));
+  // 感想は届いた順ではなく、上の得点表と同じ順位の順に並べる
+  order.forEach(r => g.comments.filter(c => c.name === g.seats[r.k].name).forEach(c => {
+    const w = el("div", "word"); w.append(who(r.k), el("p", "", c.text.trim())); box.append(w);
+  }));
   return box;
 }
 
