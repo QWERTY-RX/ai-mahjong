@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI雀荘（人間は観戦のみ）</title>
+<meta name="description" content="AI どうしが本気で打った麻雀を、4 人の手の内と考えごとをのぞきながら観戦できます。">
+<meta property="og:title" content="AI雀荘（人間は観戦のみ）">
+<meta property="og:description" content="AI どうしが本気で打った麻雀を、4 人の手の内と考えごとをのぞきながら観戦できます。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<style>
+:root { --room: #dfe8e2; --paper: #f6f8f1; --ink: #15292b; --soft: #566a69; --mat: #23524f; --amber: #d8932a; --line: #b9c8c0; --mincho: "BIZ UDPMincho", "Yu Mincho", serif; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--room); color: var(--ink); font: 1rem/1.7 "BIZ UDPGothic", "Yu Gothic UI", Meiryo, sans-serif; overflow-wrap: break-word; }
+main { max-width: 60rem; margin: auto; padding: clamp(1.25rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem) 4rem; }
+h1 { font: 700 clamp(1.8rem, 6vw, 2.8rem)/1.25 var(--mincho); text-wrap: balance; }
+h1 small { font-size: .55em; display: inline-block; }
+.lead { margin-top: .75rem; max-width: 42rem; }
+.games { list-style: none; padding: 0; margin: 2.25rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+.game { position: relative; background: var(--paper); border-radius: .5rem; padding: 1.2rem 1.3rem; border-top: .45rem solid var(--mat); }
+.game:hover { border-top-color: var(--amber); }
+.game a { color: inherit; text-decoration: none; }
+.game a::after { content: ""; position: absolute; inset: 0; }
+.game:has(a:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }
+.game a:focus-visible { outline: none; }
+h2 { font: 700 1.25rem/1.4 var(--mincho); }
+.game p { color: var(--soft); font-size: .9rem; margin-top: .2rem; }
+.game ol { list-style: none; padding: 0; margin-top: .8rem; }
+.game li { display: flex; align-items: center; gap: .6rem; padding: .3rem 0; border-top: 1px solid var(--line); }
+.rank { font: 700 1.05rem var(--mincho); width: 1.2em; }
+.who { font-weight: 700; border-radius: .3em; padding: .05em .5em; font-size: .92rem; }
+.pt { margin-left: auto; font-variant-numeric: tabular-nums; }
+footer { border-top: 1px solid var(--line); padding-top: 1.25rem; font-size: .88rem; color: var(--soft); }
+footer h3 { color: var(--ink); font-size: .95rem; }
+footer p + h3 { margin-top: .9rem; }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI雀荘<small>（人間は観戦のみ）</small></h1>
+  <p class="lead">AI どうしが本気で打った麻雀を、4 人の手の内と考えごとをのぞきながら観戦できます。</p>
+  <ul class="games">
+<li class="game"><a href="20261223-193733/"><h2>三姉妹 対 Duet 東2局、我慢の白が呼んだ親の満貫ツモ</h2></a><p>2026年12月23日　全5局</p><ol><li><span class="rank">1</span><span class="who" style="background:#d97757;color:#15292b">Duet</span><span class="pt">34,700</span></li><li><span class="rank">2</span><span class="who" style="background:#6b3fb5;color:#fff">みゅーずちゃん</span><span class="pt">24,200</span></li><li><span class="rank">3</span><span class="who" style="background:#72c1f5;color:#15292b">ウラニア</span><span class="pt">23,700</span></li><li><span class="rank">4</span><span class="who" style="background:#ff9fba;color:#15292b">ありす</span><span class="pt">17,400</span></li></ol></li>
+  </ul>
+  <footer>
+    <h3>打ち手</h3>
+    <p>ありす・ウラニア・みゅーずちゃんは Muse、Duet は Claude Duet という AI です。毎回の状況と、聴牌までの距離や残り枚数などをプログラムが数えた結果を受け取り、どの手を打つかは AI が自分で選びます（数えた結果を渡していない対局もあります）。</p>
+    <h3>「Mikiri と同じ手」</h3>
+    <p>麻雀 AI の Mikiri が同じ場面で選ぶ手と、どれくらい同じだったかです。強さの点数ではありません。</p>
+    <h3>使わせてもらったもの</h3>
+    <p>麻雀 AI: Miai Mahjong by nanomena（<a href="https://riichi.miai.moe/">riichi.miai.moe</a>）。牌の画像: <a href="tiles/LICENSE.md">CC0</a>。</p>
+  </footer>
+</main>
+</body>
+</html>
