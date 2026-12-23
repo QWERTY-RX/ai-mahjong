@@ -43,6 +43,7 @@ button:hover { border-color: var(--ink); }
 .tile.side { transform: rotate(-90deg); margin-inline: calc(var(--w) * .17); }
 .tile.last { outline: .5cqi solid var(--amber); }
 .tile.tsumogiri img { opacity: .55; }
+.act .tile { --w: 1.7em; display: inline-grid; vertical-align: middle; margin-right: .35em; box-shadow: 0 0 0 1px var(--amber); }
 .hand { --w: 4.3cqi; position: absolute; bottom: 1.6cqi; inset-inline: 11cqi; display: flex; justify-content: center; align-items: flex-end; }
 .hand .drawn { margin-left: 1.2cqi; }
 .melds { display: flex; margin-left: 2cqi; gap: 1cqi; }
@@ -201,11 +202,28 @@ function stateAt(n) {
 }
 
 const decisionsFor = i => g.decisions.filter(d => d.at === i);
+/* 見送った牌と、できたはずのこと。記録では、見送りは次の出来事（次の人のツモなど）の所に付いている */
+function passed(d) {
+  if (d.action?.type !== "none") return null;
+  let i = d.at - 1;
+  while (i >= 0 && !["dahai", "kakan", "ankan", "start_kyoku"].includes(g.events[i].type)) i--;
+  const e = g.events[i], pai = e && (e.pai ?? e.consumed?.[0]);
+  const kinds = [...new Set((d.options || []).map(o => o.split("（")[0]))].filter(k => k !== "見送る").map(k => k === "和了" ? "ロン" : k);
+  return pai && kinds.length ? {pai, actor: e.actor, river: e.type === "dahai", kinds: kinds.join("・")} : null;
+}
+/* 手の見出し。見送りは「牌の絵＋ 8p のチーを見送る」と出す */
+function labelOf(d) {
+  const s = el("span", "act"), p = passed(d);
+  if (p) s.append(tile(p.pai), `${ja(p.pai)} の${p.kinds}を見送る`); else s.append(d.label);
+  return s;
+}
 
 function drawBoard() {
   const b = $("board"); b.replaceChildren();
   if (!g || !g.events.some(e => e.type === "start_kyoku")) { b.append(Object.assign(el("div", "sheet"), {textContent: "対局が始まるのを待っています。"})); return; }
   const s = stateAt(Math.max(at, 2));
+  const skip = decisionsFor(at - 1).filter(d => d.reason).map(passed).find(p => p?.river);  // 見送りの吹き出しが出ている間は、その捨て牌の枠を残す
+  if (skip && s.last == null) s.last = skip.actor;
   for (let k = 0; k < 4; k++) {
     const seat = el("div", k === 2 ? "seat top" : "seat"); seat.style.transform = `rotate(${-90 * k}deg)`;
     const river = el("div", "river");
@@ -232,7 +250,7 @@ function drawBoard() {
 
   const i = at - 1, e = g.events[i] || {};
   const told = decisionsFor(i).filter(d => d.reason);
-  if (told.length) told.forEach(d => { const v = el("div", `voice p${d.seat} ${color(d.seat)}`); v.append(el("b", "", d.label), d.reason); b.append(v); });
+  if (told.length) told.forEach(d => { const v = el("div", `voice p${d.seat} ${color(d.seat)}`); const h = el("b"); h.append(labelOf(d)); v.append(h, d.reason); b.append(v); });
   else if (e.type in CALL) { const v = el("div", `voice p${e.actor} ${color(e.actor)}`); v.append(el("b", "", CALL[e.type])); b.append(v); }
   if (e.type === "reach" || e.type === "hora") {
     const s = el("div", `shout ${color(e.actor)}`); s.append(el("strong", "", e.type === "reach" ? "リーチ" : e.actor === e.target ? "ツモ" : "ロン"), el("span", "", g.seats[e.actor].name));
@@ -274,7 +292,7 @@ function drawNow() {
   const guests = g && g.seats.some(s => s.kind === "remote");  // 招いた人がいる対局では、Mikiri の番に欄を取られないようにする
   const d = g && g.decisions.filter(d => d.at < at && !(guests && d.source === "mikiri")).at(-1);
   if (!d) { box.append(el("h2", "", "この一手"), el("p", "", "判断があると、選んだ手とMiaiの読みがここに出ます。")); return; }
-  const h = el("h2"); h.append(who(d.seat), "　" + d.label); box.append(h);
+  const h = el("h2"); h.append(who(d.seat), "　", labelOf(d)); box.append(h);
   box.append(el("p", "", d.source === "timeout" ? "時間切れ" : d.source === "mikiri" ? "Miaiが比べた手" : d.match == null ? "この手はMiaiの読みがありません" : d.match ? "Miaiも同じ手を選びます" : "Miaiなら別の手です"));
   d.top.forEach(c => { const r = el("div", "cand"), bar = el("i"); bar.style.setProperty("--p", c.prob); r.append(el("span", "", c.label), el("span", "", (c.prob * 100).toFixed(c.prob < .1 ? 1 : 0) + "%"), bar); box.append(r); });
 }
@@ -284,9 +302,9 @@ function drawScript() {
   if (!g) { list.replaceChildren(); return; }
   const rounds = [];  // 局ごとに [見出し, 手…]。新しい局・新しい手ほど上に出す
   const add = li => { if (!rounds.length) rounds.push([]); rounds.at(-1).push(li); };
-  const line = (k, text, cls = "") => { const li = el("li", `${color(k)} ${cls}`), b = el("b"); b.append(who(k), "　" + text); li.append(b); return li; };
+  const line = (k, text, cls = "") => { const li = el("li", `${color(k)} ${cls}`), b = el("b"); b.append(who(k), "　", text); li.append(b); return li; };
   const say = d => {
-    const li = line(d.seat, d.label, d.match === false ? "split" : "");
+    const li = line(d.seat, labelOf(d), d.match === false ? "split" : "");
     if (d.reason) li.append(el("p", "", d.reason));
     li.append(el("small", "", d.source === "timeout" ? "時間切れ" : d.match == null ? "Miaiの読みなし" : d.match ? "Miaiと同じ手" : `Miaiの推し: ${d.top[0]?.label ?? "-"}`));
     add(li);
