@@ -69,6 +69,7 @@ button:hover { border-color: var(--ink); }
 .sheet table { width: 100%; border-collapse: collapse; margin-top: .6em; }
 .sheet td, .sheet th { padding: .25em .4em; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; font-weight: 400; }
 .sheet td:first-child, .sheet th:first-child { text-align: left; }
+.sheet .points { margin-top: .3em; font: 700 1.4em/1.3 var(--mincho); }
 .sheet .word { margin-top: 1.6em; }
 .sheet .word p { margin-top: .4em; font-family: var(--mincho); white-space: pre-wrap; }
 
@@ -269,6 +270,20 @@ function table(head, rows) {
   return t;
 }
 function named(text, k) { const s = el("span", "", text); s.append(who(k)); return s; }
+/* 和了の点のやり取り。リーチ棒は、普通の麻雀ゲームと同じく画面に出さず、持ち点にだけ足す（動いた点の合計が、受け取ったリーチ棒の点になる） */
+function winParts(e, i) {
+  const sticks = e.deltas.reduce((x, y) => x + y, 0), moves = e.deltas.map((v, k) => k === e.actor ? v - sticks : v);
+  const honba = g.events[i - 1].type === "hora" ? 0 : stateAt(i).honba * 300;  // ダブロンの 2 人目には、本場が付かない
+  return {hand: moves[e.actor] - honba, honba, moves};
+}
+function limitName(w) {
+  if (w.yakuman) return "役満 ";
+  if (w.han >= 13) return "数え役満 ";
+  if (w.han >= 11) return "三倍満 ";
+  if (w.han >= 8) return "倍満 ";
+  if (w.han >= 6) return "跳満 ";
+  return w.han === 5 || w.fu * 2 ** (w.han + 2) > 1920 ? "満貫 " : "";
+}
 function roundSheet(e, i) {
   const box = el("div", "sheet");
   if (e.type === "hora") {
@@ -276,8 +291,13 @@ function roundSheet(e, i) {
     const h = el("h2"); h.append(who(e.actor), e.actor === e.target ? " ツモ" : " ロン"); box.append(h);
     if (e.actor !== e.target) { const p = el("p", "", "放銃: "); p.append(who(e.target)); box.append(p); }
     if (w) box.append(el("p", "", w.yaku.join("、")), el("p", "", w.yakuman ? "役満" : `${w.han}翻 ${w.fu}符`));
+    if (e.deltas) {
+      const p = winParts(e, i);
+      box.append(el("p", "points", `${w ? limitName(w) : ""}${p.hand.toLocaleString()}点` + (p.honba ? ` ＋ 本場 ${p.honba}` : "")));
+    }
   } else box.append(el("h2", "", drawName(e)));
-  if (e.deltas) box.append(table(["", "点の動き"], g.seats.map((s, k) => [who(k), sign(e.deltas[k])])));
+  const moves = e.type === "hora" && e.deltas ? winParts(e, i).moves : e.deltas;
+  if (e.deltas) box.append(table(["", "点の動き"], g.seats.map((s, k) => [who(k), sign(moves[k])])));
   return box;
 }
 function finalSheet() {
@@ -319,7 +339,7 @@ function drawScript() {
     if (e.type === "start_kyoku") rounds.push([el("li", "round", `${WIND[e.bakaze]}${e.kyoku}局 ${e.honba}本場`)]);
     ds.forEach(say);
     if (e.type in CALL && !ds.some(d => d.seat === e.actor)) add(line(e.actor, CALL[e.type] + (e.pai ? " " + ja(e.pai) : "")));
-    if (e.type === "hora") { const li = line(e.actor, `${e.actor === e.target ? "ツモ" : "ロン"}　${sign(e.deltas[e.actor])}点`); li.append(el("small", "", g.wins[i]?.yaku.join("、") ?? "")); add(li); }
+    if (e.type === "hora") { const li = line(e.actor, `${e.actor === e.target ? "ツモ" : "ロン"}　${sign(winParts(e, i).moves[e.actor])}点`); li.append(el("small", "", g.wins[i]?.yaku.join("、") ?? "")); add(li); }
     if (e.type === "ryukyoku") add(el("li", "", drawName(e)));
   }
   list.replaceChildren(...rounds.reverse().flatMap(([head, ...rest]) => [head, ...rest.reverse()]));
